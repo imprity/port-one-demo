@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
+</head>
+<body>
+    <div style="display: flex; width: 90lvw; gap: 10px">
+        <div "width: 30lvw">
+            <h3>브라우저가 하는일</h3>
+            <div style="margin-top:3px">
+                <label>storeId  <input type="text" id="storeId"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>paymentId  <input type="text" id="paymentId"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>channelKey  <input type="text" id="channelKey"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>orderName  <input type="text" id="orderName"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>totalAmount  <input type="number" min="0" max="2000" id="totalAmount"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>fullName  <input type="text" id="fullName"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>phoneNumber  <input type="text" id="phoneNumber"></label>
+            </div>
+            <div style="margin-top:3px">
+                <label>email  <input type="text" id="email"></label>
+            </div>
+
+            <div style="margin-top:3px">
+                <button id="결제버튼">결제하기</button>
+            </div>
+
+            <h3>서버가 하는일</h3>
+
+            <div style="margin-top:3px">
+                <button onclick="doPost('결제_단건_조회')">결제_단건_조회</button>
+            </div>
+
+            <div style="margin-top:3px">
+                <button onclick="doPost('결제_다건_조회')">결제_다건_조회</button>
+            </div>
+
+            <div style="margin-top:3px">
+                <button onclick="doPost('결제_취소')">결제_취소</button>
+            </div>
+        </div>
+
+        <div style="flex-grow:1; width: 60lvw; min-height:60vh; background-color: khaki; padding: 5px">
+            <h3>포트원-서버 응답 요청 결과</h3>
+            <hr>
+
+            <h4 style="margin-top: 6px; margin-bottom: 6px">요청 uri</h4>
+            <code id='요청 uri'></code>
+
+            <h4 style="margin-top: 6px; margin-bottom: 6px">요청 method</h4>
+            <code id='요청 method'></code>
+
+            <h4 style="margin-top: 6px; margin-bottom: 6px">요청 body</h4>
+            <div style='overflow-x:auto; background-color: white;'>
+                <code id='요청 body' style='white-space: pre-wrap;'></code>
+            </div>
+
+            <h4 style="margin-top: 6px; margin-bottom: 6px">응답 status</h4>
+            <code id='응답 status'></code>
+
+            <h4 style="margin-top: 6px; margin-bottom: 6px">응답 body</h4>
+            <div style='overflow-x:auto; background-color: white;'>
+                <code id='응답 body' style='white-space: pre-wrap;'></code>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ===========================
+    // 결제
+    // ===========================
+
+    let storeId = ""
+    let paymentId = ""
+    let orderName = ""
+    let totalAmount = 0
+    let channelKey = ""
+    let fullName = ""
+    let phoneNumber = ""
+    let email = ""
+
+    function readInputs() {
+        storeId = document.getElementById('storeId').value;
+        paymentId = document.getElementById('paymentId').value;
+        orderName = document.getElementById('orderName').value;
+        totalAmount = parseInt(document.getElementById('totalAmount').value);
+        channelKey = document.getElementById('channelKey').value;
+        fullName = document.getElementById('fullName').value;
+        phoneNumber = document.getElementById('phoneNumber').value;
+        email = document.getElementById('email').value;
+
+        // if (!paymentId || (typeof(paymentId) == 'string' && !paymentId.trim())) {
+        //     alert("paymentId는 비어있으면 안됩니다!!")
+        //     throw new Error("paymentId는 비어있으면 안됩니다!!");
+        // }
+    }
+
+    // 결제 버튼을 가져옵니다.
+    let button = document.getElementById('결제버튼');
+
+    // 여러분이 결제 버튼을 누릅니다
+    button.onclick = async () => {
+        // 여러분이 입력한 정보를 읽습니다.
+        readInputs();
+
+        // 포트원한테 결제하고 싶다고 알려줍니다.
+        let res = await PortOne.requestPayment({
+            storeId : storeId,
+            paymentId :paymentId,
+            orderName : orderName,
+            totalAmount : totalAmount,
+            currency: "KRW",
+            payMethod: "CARD",
+            channelKey : channelKey,
+            customer :  {
+                fullName: fullName,
+                phoneNumber: phoneNumber,
+                email: email,
+            }
+        });
+
+        // 결제 결과를 console에 출려합니다.
+        console.log(res);
+    }
+
+    // ===========================
+    // 서버 호출
+    // ===========================
+    
+    // 서버한테 포스트 요청을 해서 Controller한테 뭔가 시킵니다.
+    async function doPost(url) {
+        readInputs();
+
+        let res = await fetch(url, {
+            method : "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body : JSON.stringify({
+                storeId : storeId,
+                paymentId :paymentId,
+                channelKey : channelKey,
+                orderName : orderName,
+                totalAmount : totalAmount,
+
+                fullName: fullName,
+                phoneNumber: phoneNumber,
+                email: email
+            })
+        })
+
+        let body = await res.json();
+
+        console.log(body);
+
+        document.getElementById('요청 uri').innerText = body.requestUri;
+        document.getElementById('요청 method').innerText = body.requestMethod
+        document.getElementById('요청 body').innerText = formatJson(body.requestBody)
+        document.getElementById('응답 status').innerText = body.responseStatus
+        document.getElementById('응답 body').innerText = formatJson(body.responseBody)
+    }
+
+    function formatJson(str) {
+        if (!str) {
+            return str;
+        }
+
+        try {
+            let json = JSON.parse(str);
+            return JSON.stringify(json, null, 4);
+        }catch(e) {
+            return str;
+        }
+    }
+</script>
+</body>
+</html>
